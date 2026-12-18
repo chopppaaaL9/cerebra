@@ -330,11 +330,11 @@ let triCount = 0;
 
 function accum(id, grp, x, y, z, nx, ny, nz, w = 1) {
   if (id == null) return;
-  const c = CENT[id] || (CENT[id] = { s: [0, 0, 0], n: [0, 0, 0], c: 0, grp });
+  const c = CENT[id] || (CENT[id] = { s: [0, 0, 0], n: [0, 0, 0], c: 0, grp, q: 0 });
   if (c.grp !== grp && grp !== 'hemiR' && grp !== 'deepR' && grp !== 'mid' && grp !== 'stem' && grp !== 'cereb') return; // prefer right side
-  if (c.grp !== grp && (c.grp === 'hemiL' || c.grp === 'deepL')) { c.s = [0, 0, 0]; c.n = [0, 0, 0]; c.c = 0; c.grp = grp; }
+  if (c.grp !== grp && (c.grp === 'hemiL' || c.grp === 'deepL')) { c.s = [0, 0, 0]; c.n = [0, 0, 0]; c.c = 0; c.q = 0; c.grp = grp; }
   if (c.grp !== grp) return;
-  c.s[0] += x * w; c.s[1] += y * w; c.s[2] += z * w; c.n[0] += nx * w; c.n[1] += ny * w; c.n[2] += nz * w; c.c += w;
+  c.s[0] += x * w; c.s[1] += y * w; c.s[2] += z * w; c.q = (c.q || 0) + (x * x + y * y + z * z) * w; c.n[0] += nx * w; c.n[1] += ny * w; c.n[2] += nz * w; c.c += w;
 }
 
 // fills attributes. ridf(i,x,y,z,t) -> id string; returns geometry
@@ -1057,7 +1057,7 @@ step('Tracing projection fibres · corticospinal tract, optic radiation', () => 
     (LAYER.tract = LAYER.tract || []).push(l); PICK.push(l); LINES.push(l);
     // centroid
     const box = new THREE.Box3().setFromBufferAttribute(g.attributes.position); const c = box.getCenter(new THREE.Vector3());
-    if (!CENT[id]) CENT[id] = { s: [c.x, c.y, c.z], n: [0, 0, 0], c: 1, grp: 'mid' };
+    if (!CENT[id]) CENT[id] = { s: [c.x, c.y, c.z], n: [0, 0, 0], c: 1, grp: 'mid', line: box.getSize(new THREE.Vector3()).length() * 0.25 };
   };
   const cst = [], ora = [], cor = [], cc = [];
   both(s => {
@@ -1176,7 +1176,7 @@ function pickAt(cx, cy) {
     if (o.userData.line && !S.deep) return false;
     return true;
   });
-  const hits = ray.intersectObjects(cand, false);
+  const hits = ray.intersectObjects(cand, false), ids = [];   // valid hit ids along the ray, nearest first
   for (const h of hits) {
     if (clipped(h.point)) continue;
     const o = h.object, g = o.geometry; let r = -1;
@@ -1190,32 +1190,50 @@ function pickAt(cx, cy) {
     if (r < 0) continue;
     const id = IDS[r]; if (!id) continue;
     if (cutHit(h.point, id)) continue;
-    return padPick(cx, cy, id, h.distance) || id;
+    if (!ids.some(q => q.id === id)) ids.push({ id, d: h.distance });
+    if (ids.length >= 6 || !(S.deep || (S.focus && S.sel))) break;
   }
-  return padPick(cx, cy, null, 1e9);
+  if (ids.length && !S.deep && !(S.focus && S.sel)) return ids[0].id;
+  return padPick(cx, cy, ids, ids.length ? ids[0].d : 1e9);
 }
-// screen-space padding so tiny structures stay clickable: nearest visible small structure centroid within ~10px,
-// only if nothing was hit or the candidate lies in front of the hit surface
-const _pv = new THREE.Vector3(), PADPX = 10;
-function padPick(cx, cy, hitId, hitD) {
-  if (hitId && !S.deep && !(S.focus && S.sel)) return null;
-  const r = canvas.getBoundingClientRect(); let best = null, bd = PADPX * PADPX;
-  for (const id in CENT) {
-    if (!R[id] || id === hitId) continue;
-    const lay = RIDLAYER[id]; if (lay === 'cortex' || lay === 'func' || lay === 'mening' || RIDCORTEX[id]) continue;
-    const ri = ix(id); if (ri < 0 || !pickable(ri)) continue;
-    const c = CENT[id]; if (!G[c.grp] || !G[c.grp].visible) continue;
-    if (lay && LAYER[lay] && LAYER[lay].length && !LAYER[lay].some(o => o.visible)) continue;
-    const p = centWorld(id); if (!p) continue;
-    if (S.slice && SLICE.planes.some(pl => pl.distanceToPoint(p) < 0)) continue;
-    const d = p.distanceTo(camera.position);
-    _pv.copy(p).project(camera); if (_pv.z > 1 || _pv.z < -1) continue;
-    const dx = (_pv.x * 0.5 + 0.5) * r.width + r.left - cx, dy = (-_pv.y * 0.5 + 0.5) * r.height + r.top - cy, q = dx * dx + dy * dy;
-    if (q >= bd) continue;
-    if (hitId && !S.deep && d > hitD - 0.02) continue;
-    if (cutHit(p, id)) continue;
-    bd = q; best = id;
-  }
+// Screen-space picking so tiny structures stay clickable. Candidates = ray hits + projected centroids within a padded radius.
+// Each is scored by screen distance to its projected centroid relative to a size-dependent padded radius, weighted by size, so a
+// small structure wins when the click lands inside its padded radius and large shells only win on a close click.
+const _pv = new THREE.Vector3(), PADPX = 12, _rad = {};
+function structRad(id) {
+  if (_rad[id] != null) return _rad[id];
+  const c = CENT[id]; if (!c || !c.c) return (_rad[id] = 0.05);
+  if (c.line) return (_rad[id] = c.line);
+  const mx = c.s[0] / c.c, my = c.s[1] / c.c, mz = c.s[2] / c.c;
+  return (_rad[id] = Math.sqrt(Math.max(1e-6, (c.q || 0) / c.c - mx * mx - my * my - mz * mz)) * 1.25);
+}
+function padPick(cx, cy, hits, hitD) {
+  const hitIds = hits.map(h => h.id), hit0 = hitIds[0] || null, deepish = S.deep || (S.focus && S.sel);
+  const r = canvas.getBoundingClientRect(), fpx = r.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+  let best = null, bs = 1e9;
+  const consider = id => {
+    const lay = RIDLAYER[id]; if (lay === 'cortex' || lay === 'func' || lay === 'mening' || RIDCORTEX[id]) return;
+    const ri = ix(id); if (ri < 0 || !pickable(ri)) return;
+    const c = CENT[id]; if (!c || !G[c.grp] || !G[c.grp].visible) return;
+    if (lay && LAYER[lay] && LAYER[lay].length && !LAYER[lay].some(o => o.visible)) return;
+    const p = centWorld(id); if (!p) return;
+    if (S.slice && SLICE.planes.some(pl => pl.distanceToPoint(p) < 0)) return;
+    const dist = p.distanceTo(camera.position);
+    _pv.copy(p).project(camera); if (_pv.z > 1 || _pv.z < -1) return;
+    const dx = (_pv.x * 0.5 + 0.5) * r.width + r.left - cx, dy = (-_pv.y * 0.5 + 0.5) * r.height + r.top - cy, d = Math.hypot(dx, dy);
+    const rs = structRad(id) * fpx / dist, pr = Math.min(rs, 40) * 0.6 + PADPX;     // padded radius in px
+    const hi = hitIds.indexOf(id);
+    if (c.line && hi < 0) return;                                                    // fibre-line tracts are picked by ray only
+    let dn = d / pr;
+    if (hi >= 0) dn = Math.min(dn, hi === 0 ? 0.4 : 0.6);                            // the click really is on its surface
+    else if (dn > 1) return;
+    if (!deepish && hit0 && dist > hitD - 0.02) return;
+    if (cutHit(p, id)) return;
+    const sc = dn * (1 + rs / 18);                                                    // larger structures need a closer click
+    if (sc < bs) { bs = sc; best = id; }
+  };
+  hitIds.forEach(consider);
+  for (const id in CENT) if (R[id] && !hitIds.includes(id)) consider(id);
   return best;
 }
 addEventListener('pointerdown', () => document.body.classList.add('hint-off'), { once: true, capture: true });
@@ -1410,7 +1428,7 @@ $('q').addEventListener('input', e => {
 addEventListener('claude:export', e => e.detail?.setRows?.('#list', IDS.map(k => ({ Structure: R[k].n, Category: CATS[R[k].c] || '', 'Also known as': R[k].a || '', Definition: R[k].d || '', Function: R[k].fn || '', Clinical: R[k].cl || '' }))));
 
 /* ---------- side panel tabs & drawer ---------- */
-const TABS = ['str', 'pw', 'dis', 'stu'];
+const TABS = ['str', 'pw', 'dis', 'stu', 'cell'];
 function setTab(t) {
   TABS.forEach(k => { const on = k === t; $('t-' + k).setAttribute('aria-selected', on); $('p-' + k).hidden = !on; });
   try { localStorage.setItem('holoatlas-tab', t); } catch (e) {}
@@ -1961,7 +1979,7 @@ function setSection(id) {
     if (k === 'R') nR++; if (k === 'L') nL++;
     const a = e[k]; const p0 = new THREE.Vector3(a[0] / a[3], a[1] / a[3], a[2] / a[3]); return { id, p: p0.clone(), base: p0, key: exKey(id, k === 'R' ? 1 : k === 'L' ? -1 : 0) };
   }).filter(Boolean).sort((a, b) => a.p.z - b.p.z);
-  $('sxl').innerHTML = SEC.pts.map(o => `<button type="button" class="sx" data-id="${o.id}"><i></i><span>${esc(R[o.id].s || R[o.id].n)}</span></button>`).join('');
+  $('sxl').innerHTML = SEC.pts.map(o => `<button type="button" class="sx" data-id="${o.id}"><u></u><i></i><span>${esc(R[o.id].s || R[o.id].n)}</span></button>`).join('');
   SEC.els = [...$('sxl').children];
   $('sname').textContent = sec.name; $('ssub').textContent = sec.sub; $('sdesc').textContent = sec.d;
   $('schips').innerHTML = SEC.pts.map(o => `<button data-id="${o.id}">${esc(chipName(o.id))}</button>`).join('');
@@ -1984,20 +2002,43 @@ function exitSection() {
 }
 function updateSectionLabels() {
   if (!SEC.cur || !SEC.els.length) return;
-  const W = innerWidth, H = innerHeight, hidden = !$('info').classList.contains('off') && innerWidth <= 900;
+  const W = innerWidth, H = innerHeight, hidden = !$('info').classList.contains('off') && innerWidth <= 900, mob = innerWidth <= 900;
   const c = v3.copy(SPINE.getPointAt(SEC.cur.t)).project(camera), cx = (c.x * 0.5 + 0.5) * W;
-  const items = SEC.pts.map((o, k) => { v3.copy(o.p).project(camera); const x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H; return { k, x, y, ly: y, left: x < cx, z: v3.z }; });
+  const items = SEC.pts.map((o, k) => { v3.copy(o.p).project(camera); const x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H; return { k, x, y, ly: y, left: x < cx, z: v3.z, show: true, w: 0 }; });
+  const GAP = mob ? 12 : 15, top = mob ? 64 : -1e9, bot = mob ? H * 0.58 : H - 90;
+  const xs = items.filter(i => i.z <= 1).map(i => i.x), xmin = Math.min(...xs), xmax = Math.max(...xs);
+  if (mob) {   // phones: short labels, only what fits (larger / more central structures first), the rest stay as chips
+    const cap = Math.max(3, Math.floor((bot - top) / GAP));
+    [true, false].forEach(side => {
+      const g = items.filter(i => i.left === side && i.z <= 1);
+      g.forEach(i => { i.pri = structRad(SEC.pts[i.k].id) - Math.abs(i.x - W / 2) * 0.0004 - Math.abs(i.y - (top + bot) / 2) * 0.0003; i.show = false; });
+      g.filter(i => i.y > top - 20 && i.y < bot + 20).sort((a, b) => b.pri - a.pri).slice(0, Math.min(cap, 8)).forEach(i => { i.show = true; });
+    });
+    items.forEach(i => { i.w = Math.min(18, (R[SEC.pts[i.k].id].s || R[SEC.pts[i.k].id].n).length) * 5.9 + 10; });
+  }
   [true, false].forEach(side => {
-    const g = items.filter(i => i.left === side).sort((a, b) => a.y - b.y), GAP = 15;
+    const g = items.filter(i => i.left === side && i.show).sort((a, b) => a.y - b.y);
+    if (mob) g.forEach(i => { i.ly = Math.min(Math.max(i.y, top), bot); });
     for (let i = 1; i < g.length; i++) if (g[i].ly < g[i - 1].ly + GAP) g[i].ly = g[i - 1].ly + GAP;
-    const over = g.length ? g[g.length - 1].ly - (H - 90) : 0;
+    const over = g.length ? g[g.length - 1].ly - (mob ? bot : H - 90) : 0;
     if (over > 0) g.forEach(i => i.ly -= over);
     for (let i = g.length - 2; i >= 0; i--) if (g[i].ly > g[i + 1].ly - GAP) g[i].ly = g[i + 1].ly - GAP;
   });
   items.forEach(it => {
-    const el = SEC.els[it.k], left = it.left, x = it.x, ly = it.ly;
+    const el = SEC.els[it.k], left = it.left, x = it.x, ly = it.ly, vis = !hidden && it.z <= 1;
     el.classList.toggle('lft', left);
-    el.style.opacity = hidden || it.z > 1 ? 0 : 1;
+    el.classList.toggle('nl', mob && !it.show);
+    el.style.opacity = vis ? 1 : 0; el.style.pointerEvents = vis ? '' : 'none';
+    if (mob) {
+      if (!it.show) { el.querySelector('i').style.transform = ''; el.style.transform = `translate(${x.toFixed(1)}px,${it.y.toFixed(1)}px) translate(0,-50%)`; return; }
+      // anchor the label outward of the dot (clamped on screen) and draw a leader line from the label edge to the dot
+      const ax = left ? Math.max(Math.min(x - 20, xmin - 16), it.w + 4) : Math.min(Math.max(x + 20, xmax + 16), W - it.w - 4), dx = x - ax, dy = it.y - ly;
+      el.style.transform = `translate(${ax.toFixed(1)}px,${ly.toFixed(1)}px) translate(${left ? '-100%' : '0'},-50%)`;
+      const i = el.querySelector('i'), u = el.querySelector('u'), L = Math.hypot(dx, dy);
+      i.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+      u.style.width = L.toFixed(1) + 'px'; u.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+      return;
+    }
     el.style.transform = `translate(${x.toFixed(1)}px,${ly.toFixed(1)}px) translate(${left ? 'calc(-100% + 4px)' : '-4px'},-50%)`;
     el.querySelector('i').style.transform = `translateY(${(it.y - ly).toFixed(1)}px)`;
   });
@@ -2494,13 +2535,14 @@ function govern(raw) {
   else if (avg < 12) { if (++GOV.fast >= 2) { GOV.fast = 0; setRes(DPR + 0.1); } } else GOV.fast = 0;
 }
 // render-on-demand: full rate while anything moves or the user interacts, ~30 fps for ambient-only animation (hologram shimmer / neural activity), ~4 fps safety refresh otherwise, nothing while the tab is hidden
+let PAUSED = false;
 let RC = 0, wakeUntil = 0, lastRender = 0, looping = false, prevFull = false;
 const wake = (ms = 1500) => { const n = performance.now() + ms; if (n > wakeUntil) wakeUntil = n; };
 ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change', 'touchstart', 'touchmove', 'resize', 'hashchange'].forEach(ev => addEventListener(ev, () => wake(ev === 'pointermove' ? 500 : 1500), { capture: true, passive: true }));
 controls.addEventListener('change', () => wake(400));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !looping && revealStart != null) { looping = true; clock.getDelta(); wake(); requestAnimationFrame(frame); } });
 function frame() {
-  if (document.hidden) { looping = false; return; }
+  if (document.hidden || PAUSED) { looping = false; return; }
   looping = true; requestAnimationFrame(frame);
   const now = performance.now();
   const busy = now < wakeUntil || fly || S.rot || P.pw || EX.dirty || S.splitCur !== S.splitT || Math.abs(actLvl - (S.act ? 1 : 0)) > 0.01 || (revealStart != null && now - revealStart < 2700) || dragging;
@@ -2552,12 +2594,15 @@ window.CB = Object.assign(window.CB || {}, {
   startPathway, stopPathway, setSection, exitSection, toggleLayer, layerOf,
   pickAt, // (clientX, clientY) -> id | null
   setPalette, focus: id => { if (id) select(id, true); setFocus(!!id); }, setFocusMode: setFocus, setCut, setPeel, setExplode, MODES, setQuality,
+  pauseRender(on) { PAUSED = !!on; if (!on && !looping && revealStart != null && !document.hidden) { looping = true; clock.getDelta(); wake(); requestAnimationFrame(frame); } },
   onPick: [], // push fn(id) -> return true to swallow the normal selection
   _ready: (window.CB && window.CB._ready) || [],
   ready(f) { this._ready.push(f); }
 });
 function route() {
   const h = location.hash.slice(1);
+  if (h.startsWith('cell-')) { window.CELL && window.CELL.open(h.slice(5)); return; }
+  if (window.CELL && window.CELL.isOpen && window.CELL.isOpen()) window.CELL.close(true);
   if (h.startsWith('section-')) { const id = h.slice(8); if (!SEC.cur || SEC.cur.id !== id) setSection(id); return; }
   if (h.startsWith('path-')) { const id = h.slice(5); if (PW.some(p => p.id === id) && (!P.pw || P.pw.id !== id)) startPathway(id); return; }
   const k = h.replace(/-/g, '_'); if (k && R[k] && k !== S.sel) select(k, false);

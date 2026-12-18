@@ -219,6 +219,7 @@ dl.keys dd{margin:0}
 #sec .chips button:hover{border-color:var(--cy);color:#fff}
 #sxl{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
 #sxl .sx{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;font:600 12px var(--sans);color:#e8fbff;text-shadow:0 0 4px #000,0 0 8px #000;white-space:nowrap;transition:opacity .2s}
+#sxl .sx u{display:none}
 #sxl .sx i{width:7px;height:7px;border-radius:50%;background:#ffb04a;box-shadow:0 0 6px #ffb04a;flex:none}
 #sxl .sx.lft{flex-direction:row-reverse}
 #sxl .sx:hover span{color:#ffb04a}
@@ -248,8 +249,14 @@ dl.keys dd{margin:0}
 @media (max-width:900px){
  #sec{left:8px;right:8px;top:auto;bottom:70px;width:auto;height:40vh}
  #sec.off{transform:translateY(30px)}
- #sxl .sx span{display:none}
- #sxl .sx i{width:8px;height:8px;opacity:.8}
+ #sxl .sx{font:600 10px var(--sans);gap:0}
+ #sxl .sx i{position:absolute;left:0;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;opacity:.9;z-index:1}
+ #sxl .sx.lft i{left:auto;right:0;margin:-4px -4px 0 0}
+ #sxl .sx u{display:block;position:absolute;left:0;top:50%;height:1px;transform-origin:0 0;background:rgba(255,176,74,.6);pointer-events:none}
+ #sxl .sx.lft u{left:100%}
+ #sxl .sx span{padding:3px 4px;background:rgba(2,12,20,.55);border-radius:2px;letter-spacing:.2px;max-width:116px;overflow:hidden;text-overflow:ellipsis}
+ #sxl .sx.nl span,#sxl .sx.nl u{display:none}
+ #sxl .sx.nl i{width:6px;height:6px;margin:-3px 0 0 -3px;opacity:.55}
  #pw{left:8px;right:8px;top:auto;bottom:70px;width:auto;height:46vh}
  #pw.off{transform:translateY(30px)}
 }
@@ -321,7 +328,7 @@ body{font-size:14px;line-height:1.5}
 #info:not(.off)~#legend,#sec:not(.off)~#legend,#pw:not(.off)~#legend{right:416px}
 /* tabs */
 .tabs{border-bottom:1px solid var(--hair);padding:0 4px}
-.tabs button{font:500 10px var(--mono);letter-spacing:.07em;text-transform:uppercase;padding:12px 2px 10px;color:var(--dim);transition:color .2s,border-color .2s;min-height:42px}
+.tabs button{font:500 9.5px var(--mono);letter-spacing:.02em;text-transform:uppercase;padding:12px 1px 10px;color:var(--dim);transition:color .2s,border-color .2s;min-height:42px}
 .tabs button:hover{color:#dff8ff}
 .tabs button[aria-selected=true]{color:var(--cy);border-bottom-color:var(--cy);text-shadow:none;box-shadow:0 8px 14px -10px var(--cy)}
 .tp:not([hidden]){animation:fadeup .35s var(--ease) both}
@@ -474,6 +481,7 @@ body.hint-off #hint{opacity:0!important;visibility:hidden}
   <button role="tab" id="t-pw" aria-selected="false" aria-controls="p-pw">Pathways</button>
   <button role="tab" id="t-dis" aria-selected="false" aria-controls="p-dis">Display</button>
   <button role="tab" id="t-stu" aria-selected="false" aria-controls="p-stu">Study</button>
+  <button role="tab" id="t-cell" aria-selected="false" aria-controls="p-cell">Cell</button>
  </div>
  <section id="p-str" class="tp" role="tabpanel" aria-labelledby="t-str">
   <input id="q" type="search" placeholder="Search structures…" aria-label="Search structures" autocomplete="off">
@@ -493,6 +501,14 @@ body.hint-off #hint{opacity:0!important;visibility:hidden}
    <h5>Spinal cord levels</h5>
    <p class="intro">Compare the shape of the grey matter and the tracts at four segments. Click any region for its notes.</p>
    <div id="cordlist" class="cordl"></div>
+  </div>
+ </section>
+ <section id="p-cell" class="tp" role="tabpanel" aria-labelledby="t-cell" hidden>
+  <div class="scrollp">
+   <h5>Cell lab</h5>
+   <p class="intro">Animated, interactive lessons on subcellular neuroscience: channels, action potentials, synapses, signalling and plasticity.</p>
+   <button class="b" id="cellOpen" type="button">Open Cell lab</button>
+   <div id="celllist"></div>
   </div>
  </section>
  <section id="p-dis" class="tp" role="tabpanel" aria-labelledby="t-dis" hidden>
@@ -549,7 +565,7 @@ body.hint-off #hint{opacity:0!important;visibility:hidden}
   <button class="b sm" data-view="lat" aria-pressed="false">Lateral</button><button class="b sm" data-view="med" aria-pressed="false">Medial</button><button class="b sm" data-view="sup" aria-pressed="false">Superior</button><button class="b sm" data-view="inf" aria-pressed="false">Inferior</button><button class="b sm" data-view="ant" aria-pressed="false">Anterior</button><button class="b sm" data-view="post" aria-pressed="false">Posterior</button>
   <button class="b sm dd" id="viewBtn" type="button" aria-haspopup="true" aria-expanded="false">More<em>&#9662;</em></button>
  </div>
- <div class="grp"><button class="b" id="deep" aria-pressed="false" title="Ghost the cortex to reveal and click deep structures (D)">Deep view</button><button class="b" id="rst">Reset</button><button class="b" id="help" aria-label="Quick guide" title="Quick guide (?)">?</button></div>
+ <div class="grp"><button class="b" id="cellDock" type="button" title="Open the Cell lab: subcellular neuroscience">Cell lab</button><button class="b" id="deep" aria-pressed="false" title="Ghost the cortex to reveal and click deep structures (D)">Deep view</button><button class="b" id="rst">Reset</button><button class="b" id="help" aria-label="Quick guide" title="Quick guide (?)">?</button></div>
 </nav>
 <div id="modeMenu" class="pn pop" role="menu" hidden></div>
 <div id="viewMenu" class="pn pop" role="menu" hidden>
@@ -594,6 +610,7 @@ body.hint-off #hint{opacity:0!important;visibility:hidden}
 <script src="anat-path.js"></script>
 <script src="anat-path2.js"></script>
 <script src="anat-tracts.js"></script>
+<script src="anat-phase.js"></script>
 <script src="modes.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -606,5 +623,15 @@ body.hint-off #hint{opacity:0!important;visibility:hidden}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="brain.js"></script>
 <script src="study.js"></script>
+<script src="cell.js"></script>
+<!-- cell modules -->
+<script src="cell-ap.js"></script>
+<script src="cell-membrane.js"></script>
+<script src="cell-propagation.js"></script>
+<script src="cell-synapse.js"></script>
+<script src="cell-receptors.js"></script>
+<script src="cell-plasticity.js"></script>
+<script src="cell-sensory.js"></script>
+<script src="cell-disease.js"></script>
 </body>
 </html>

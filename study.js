@@ -254,26 +254,110 @@ const SYN = [
   ['Cerebellar hemisphere lesion', ['ataxia_i', 'dysarth', 'vert'], ['cb_hemi', 'dentate', 'scp'], 'Ipsilateral dysmetria, intention tremor, dysdiadochokinesia (double decussation), scanning speech.'],
   ['Cerebellar vermis / flocculonodular lesion', ['trunk', 'vert'], ['nodulus', 'cb_ant', 'flocculus', 'vest_nuc'], 'Midline: truncal ataxia, titubation, gait ataxia (e.g. medulloblastoma); flocculonodular: vestibular signs and nystagmus.']
 ];
+/* vascular syndromes by artery: extra signs / syndromes, and territory structure sets (highlighted in 3D) */
+Object.assign(SIGNS, { gaze_dev: 'Gaze deviation toward the lesion (eyes look at the lesion)', coma: 'Decreased consciousness / hypersomnolence', vis_hall: 'Peduncular hallucinosis / bilateral visual loss', cn6_c: 'Bilateral CN VI palsy / impaired horizontal gaze', hicc: 'Nystagmus, nausea and falls toward the lesion' });
+const _sg = (n, add) => { const e = SYN.find(x => x[0] === n); if (e) add.forEach(g => { if (!e[1].includes(g)) e[1].push(g); }); };
+_sg('MCA infarct (superior division)', ['gaze_dev']);
+SYN.push(
+  ['MCA infarct (inferior division)', ['aph_w', 'quad_s', 'neglect'], ['mca', 'stg', 'angular', 'smg', 'ba22', 'ba39', 'ba40', 'optic_rad'], 'Posterior temporal and inferior parietal cortex: Wernicke aphasia (dominant) or left neglect (non-dominant), contralateral superior quadrantanopia or hemianopia; little or no weakness.'],
+  ['Lenticulostriate (lacunar) infarct', ['hemipar_c', 'dysarth'], ['lsa', 'putamen', 'caudate', 'ic_ant', 'ic_genu', 'ic_post', 'gp'], 'Small end-arteries off M1 supplying putamen, caudate, internal capsule: pure motor hemiparesis, ataxic hemiparesis or dysarthria-clumsy hand; lipohyalinosis from hypertension.'],
+  ['Anterior choroidal artery (AChA) infarct', ['hemipar_c', 'hemisens_c', 'hh'], ['acha', 'ic_post', 'optic_tract', 'th_lgn', 'gpi', 'optic_rad'], 'Posterior limb of the internal capsule, optic tract / LGN and medial globus pallidus: contralateral hemiplegia, hemisensory loss and homonymous hemianopia (often sparing the horizontal meridian: quadruple sectoranopia).'],
+  ['SCA infarct (superior cerebellar artery)', ['ataxia_i', 'dysarth', 'vert', 'pt_c', 'horner'], ['sca', 'cb_ant', 'dentate', 'scp', 'cb_hemi', 'stt'], 'Superior cerebellum and dentate: ipsilateral limb ataxia, dysarthria, vertigo; lateral pontine tegmentum: contralateral pain/temperature loss, ipsilateral Horner; hearing preserved.'],
+  ['Basilar artery occlusion (mid-basilar)', ['quad', 'cn6_c', 'coma'], ['basilar', 'pons', 'cst', 'cn6_nuc', 'pprf', 'ml'], 'Bilateral pontine ischaemia: quadriparesis, bulbar paralysis, impaired horizontal gaze, reduced consciousness; preceded by vertigo and prodromal TIAs.'],
+  ['Top-of-the-basilar syndrome', ['upgaze', 'coma', 'hh', 'amnesia', 'cn3'], ['basilar', 'pca', 'sca', 'midbrain', 'th_md', 'th_vpl', 'ba17', 'cn3_nuc'], 'Embolus to the basilar tip: midbrain (vertical gaze palsy, pupillary abnormalities, CN III, somnolence), thalamus (amnesia) and occipital lobes (hemianopia or cortical blindness).'],
+  ['PICA / vertebral infarct: cerebellar PICA branch', ['ataxia_i', 'vert', 'trunk'], ['pica', 'cb_post', 'tonsil', 'cb_hemi', 'vest_nuc'], 'Medial PICA branch to the inferior vermis and tonsil: severe vertigo, truncal ataxia and nystagmus mimicking vestibular neuritis (HINTS exam), risk of tonsillar swelling and brainstem compression.'],
+  ['Anterior spinal artery infarct (cord)', ['para', 'pt_bil', 'bladder'], ['asa', 'cord', 'cst', 'stt'], 'Watershed at T4-T8 (artery of Adamkiewicz T9-L2): sudden bilateral weakness and loss of pain/temperature below the lesion with preserved vibration/proprioception.']
+);
+const VASC = { 'ACA infarct': 'aca', 'MCA infarct (superior division)': 'mca', 'MCA infarct (inferior division)': 'mca', 'Global aphasia (large left MCA)': 'mca', 'PCA infarct (occipital)': 'pca', 'Lenticulostriate (lacunar) infarct': 'lsa', 'Pure motor lacune (posterior limb internal capsule)': 'lsa', 'Anterior choroidal artery (AChA) infarct': 'acha', 'Internal capsule / thalamocapsular stroke': 'acha', 'Lateral medullary (Wallenberg) syndrome': 'pica', 'PICA / vertebral infarct: cerebellar PICA branch': 'pica', 'Lateral pontine (AICA) syndrome': 'aica', 'SCA infarct (superior cerebellar artery)': 'sca', 'Basilar artery occlusion (mid-basilar)': 'basilar', 'Locked-in syndrome (ventral pons)': 'basilar', 'Top-of-the-basilar syndrome': 'topbas', 'Medial medullary (Dejerine) syndrome': 'asa', 'Anterior spinal artery infarct (cord)': 'asa', 'Anterior cord syndrome': 'asa', 'Thalamic pain (Dejerine-Roussy) syndrome': 'pca', 'Weber syndrome (ventral midbrain)': 'pca' };
+const TERR = {
+  aca: ['aca', 'heubner', 'paracentral', 'medfg', 'cingulate', 'cc_body', 'sfg', 'ba24', 'ba32'],
+  mca: ['mca', 'precentral', 'postcentral', 'ifg_tri', 'ifg_op', 'mfg', 'stg', 'mtg', 'angular', 'smg', 'insula', 'ba44', 'ba45', 'ba22', 'ba39', 'ba40'],
+  pca: ['pca', 'ba17', 'calc', 'cuneus', 'lingual', 'fusiform', 'cc_splenium', 'th_vpl', 'th_lgn', 'midbrain'],
+  lsa: ['lsa', 'putamen', 'caudate', 'ic_ant', 'ic_genu', 'gp'],
+  acha: ['acha', 'ic_post', 'optic_tract', 'th_lgn', 'gpi', 'hippocampus', 'choroid'],
+  pica: ['pica', 'vertebral', 'medulla', 'cb_post', 'tonsil', 'sp5', 'stt', 'ambiguus', 'icp'],
+  aica: ['aica', 'pons', 'mcp', 'flocculus', 'cn7', 'cn8', 'sp5'],
+  sca: ['sca', 'cb_ant', 'dentate', 'scp', 'cb_hemi', 'midbrain'],
+  basilar: ['basilar', 'pons', 'pca', 'sca', 'aica', 'cst'],
+  topbas: ['basilar', 'pca', 'sca', 'midbrain', 'thalamus', 'ba17', 'cn3_nuc'],
+  asa: ['asa', 'pyramid', 'ml', 'cn12_nuc', 'cord', 'cst']
+};
+const TERRN = { aca: 'ACA territory', mca: 'MCA territory', pca: 'PCA territory', lsa: 'Lenticulostriate territory', acha: 'Anterior choroidal territory', pica: 'PICA territory', aica: 'AICA territory', sca: 'SCA territory', basilar: 'Basilar territory', topbas: 'Top-of-basilar territory', asa: 'Anterior spinal territory' };
+let _syn = null;
+function getSyn() {
+  if (_syn) return _syn;
+  return _syn = SYN.map(s => { const t = VASC[s[0]], base = s[2].filter(k => R[k] && CENT[k]); return { n: s[0], sg: s[1], t, ids: base, terr: t ? TERR[t].filter(k => R[k] && CENT[k]) : [], x: s[3] }; });
+}
+const HL = 0xff5a2e, HT = 0xffb04a;
+function showSyn(s) { // lesion structures bright, whole arterial territory amber
+  const les = new Set(s.ids), all = new Set(s.ids.concat(s.terr));
+  try { CB.setPalette(id => les.has(id) ? HL : all.has(id) ? HT : null, [[HL, 'Lesion site']].concat(s.t ? [[HT, TERRN[s.t]]] : [])); } catch (e) {}
+  mark(s.ids); const t = s.ids.find(k => CENT[k]) || s.terr.find(k => CENT[k]); if (t) look(t, 3.8);
+}
 function localiser() {
-  const sel = new Set();
-  const used = SYN.map(s => ({ n: s[0], sg: s[1], ids: s[2].filter(k => R[k] && CENT[k]), x: s[3] }));
+  const sel = new Set(); let vasc = false;
+  const used = getSyn();
   function rank() {
     const n = sel.size, box = body.querySelector('#res'); if (!n) { box.innerHTML = '<p class="st-t">Tick the findings on examination.</p>'; unmark(); return; }
-    const sc = used.map(s => { const m = s.sg.filter(g => sel.has(g)).length; return { s, m, v: m ? (m / s.sg.length) * 0.6 + (m / n) * 0.4 : 0 }; }).filter(o => o.m).sort((a, b) => b.v - a.v).slice(0, 5);
+    const sc = used.filter(s => !vasc || s.t).map(s => { const m = s.sg.filter(g => sel.has(g)).length; return { s, m, v: m ? (m / s.sg.length) * 0.6 + (m / n) * 0.4 : 0 }; }).filter(o => o.m).sort((a, b) => b.v - a.v).slice(0, 5);
     if (!sc.length) { box.innerHTML = '<p class="st-t">No syndrome in the table matches. Re-check laterality and combine signs.</p>'; unmark(); return; }
-    box.innerHTML = '<h5 style="color:var(--cy);font:600 12px var(--mono)">CANDIDATE LESIONS</h5>' + sc.map((o, i) => `<div class="st-c" style="min-height:0"><button class="b sm" data-i="${i}" type="button" style="height:auto;padding:4px 8px;white-space:normal;text-align:left">${esc(o.s.n)}</button><div class="st-bar"><i style="width:${Math.round(o.v * 100)}%"></i></div><p class="st-s">${o.m}/${o.s.sg.length} signs · ${Math.round(o.v * 100)}% match</p><p class="st-t">${esc(o.s.x)}</p><p class="st-s">Structures: ${o.s.ids.map(esc).map(k => esc(nm(k))).join(', ') || 'none mapped'}</p></div>`).join('');
-    box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => show(sc[+b.dataset.i].s));
-    show(sc[0].s);
+    box.innerHTML = '<h5 style="color:var(--cy);font:600 12px var(--mono)">CANDIDATE LESIONS</h5>' + sc.map((o, i) => `<div class="st-c" style="min-height:0"><button class="b sm" data-i="${i}" type="button" style="height:auto;padding:4px 8px;white-space:normal;text-align:left">${esc(o.s.n)}</button><div class="st-bar"><i style="width:${Math.round(o.v * 100)}%"></i></div><p class="st-s">${o.m}/${o.s.sg.length} signs · ${Math.round(o.v * 100)}% match${o.s.t ? ' · ' + esc(TERRN[o.s.t]) : ''}</p><p class="st-t">${esc(o.s.x)}</p></div>`).join('');
+    box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => showSyn(sc[+b.dataset.i].s));
+    showSyn(sc[0].s);
   }
-  function show(s) {
-    if (CB.setPalette) try { CB.setPalette(s.ids); } catch (e) {}
-    mark(s.ids); const t = s.ids.find(k => CENT[k]); if (t) look(t, 3.8);
-  }
-  body.innerHTML = `<p class="st-t">Tick the signs. Candidate sites are ranked and the first match is highlighted green in 3D. Laterality: signs are written relative to the lesion side.</p><div class="st-r"><button class="b sm" id="clr" type="button">Clear all</button></div><div id="res"></div><div id="sg" style="max-height:34vh;overflow:auto;border-top:1px solid var(--line);margin-top:8px;padding-top:6px"></div>`;
+  body.innerHTML = `<p class="st-t">Tick the signs. Candidate sites are ranked; the lesion is red and, for vascular syndromes, the whole arterial territory is amber in 3D. Signs are relative to the lesion side.</p><div class="st-r"><button class="b sm" id="clr" type="button">Clear all</button><button class="b sm" id="vas" type="button" aria-pressed="false">Vascular only: off</button></div><div id="res"></div><div id="sg" style="max-height:34vh;overflow:auto;border-top:1px solid var(--line);margin-top:8px;padding-top:6px"></div>`;
   $('sg').innerHTML = Object.keys(SIGNS).map(k => `<label class="st-sg"><input type="checkbox" data-s="${k}"><span>${esc(SIGNS[k])}</span></label>`).join('');
   $('sg').addEventListener('change', e => { const k = e.target.dataset.s; if (!k) return; e.target.checked ? sel.add(k) : sel.delete(k); rank(); });
   $('clr').onclick = () => { sel.clear(); body.querySelectorAll('[data-s]').forEach(c => c.checked = false); rank(); };
+  $('vas').onclick = () => { vasc = !vasc; $('vas').textContent = 'Vascular only: ' + (vasc ? 'on' : 'off'); $('vas').setAttribute('aria-pressed', vasc); rank(); };
+  cleanup = () => { try { CB.setPalette(null); } catch (e) {} };
   rank();
+}
+
+/* ---------- 4b. Timed exam: find-it, name-it, pathway order, lesion ---------- */
+function exam() {
+  const N = 10, PER = 40; let qs = [], qi = 0, left = PER * N, iv = null, ended = false, cur_ = null;
+  const fmt = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  const stepsOf = p => (p.steps || []).filter(s => s.t);
+  function mk() {
+    const T = rnd(['find', 'name', 'order', 'lesion', 'find', 'name']);
+    if (T === 'order') { const ps = (CB.PW || []).filter(p => stepsOf(p).length >= 5); if (ps.length) { const p = rnd(ps), st_ = stepsOf(p), n = Math.min(5, st_.length), i0 = Math.floor(Math.random() * (st_.length - n + 1)), win = st_.slice(i0, i0 + n).map(s => s.t); return { T, p, win, ans: win.slice(), ids: [] }; } }
+    if (T === 'lesion') { const sy = getSyn().filter(s => s.sg.length >= 1 && s.ids.length), s = rnd(sy), d = shuffle(sy.filter(x => x.n !== s.n)).slice(0, 3); return { T, s, opts: shuffle([s].concat(d)), ids: s.ids }; }
+    const pl = pool(), t = rnd(pl); if (!t) return mk();
+    if (T === 'name') { let d = meshIds().filter(k => k !== t && R[k].c === R[t].c && R[k].n !== R[t].n); if (d.length < 3) d = d.concat(meshIds().filter(k => k !== t)); return { T, t, opts: shuffle([t].concat(shuffle(d).slice(0, 3))), ids: [t] }; }
+    return { T: 'find', t, ids: [t] };
+  }
+  qs = Array.from({ length: N }, mk);
+  function ans(ok, userTxt, correctTxt) { const q = qs[qi]; if (q.done) return; q.done = true; q.ok = ok; q.user = userTxt; q.correct = correctTxt; flash(ok); mark(q.ids); const t = q.ids.find(k => CENT[k]); if (t && q.T !== 'order') look(t, 3.4); body.querySelector('#fbk').innerHTML = `<p class="st-t ${ok ? 'good' : 'bad'}">${ok ? 'Correct.' : 'Answer: <b>' + esc(correctTxt) + '</b>'}</p><div class="st-r"><button class="b sm" id="nx" type="button">${qi + 1 >= N ? 'Finish' : 'Next'}</button></div>`; $('nx').onclick = next; }
+  function next() { if (qs[qi] && !qs[qi].done) { qs[qi].done = true; qs[qi].ok = false; qs[qi].user = '(skipped)'; qs[qi].correct = qLabel(qs[qi]); } if (qi + 1 >= N) return end(); qi++; draw(); }
+  const qLabel = q => q.T === 'order' ? q.ans.join(' → ') : q.T === 'lesion' ? q.s.n : nm(q.t);
+  function head() { return `<div class="st-s" style="display:flex;justify-content:space-between"><span>Question ${qi + 1}/${N}</span><span id="tm">${fmt(left)}</span></div>`; }
+  function draw() {
+    const q = qs[qi]; unmark(); q.done = false; cur_ = q;
+    let h = head();
+    if (q.T === 'find') { if (isDeep(q.t) && !CB.S.deep) CB.setDeep(true); h += `<p class="st-q">Find it: click the <b style="color:var(--cy)">${esc(nm(q.t))}</b></p>`; }
+    else if (q.T === 'name') { unmark(); mark(q.t); look(q.t, 3.4); h += `<p class="st-q">Name the highlighted structure</p>` + q.opts.map(k => `<button class="b st-o" data-k="${k}" type="button">${esc(nm(k))}</button>`).join(''); }
+    else if (q.T === 'lesion') { h += `<p class="st-q">Which lesion fits?</p><p class="st-t">${q.s.sg.map(g => esc(SIGNS[g])).join('; ')}.</p>` + q.opts.map(s => `<button class="b st-o" data-n="${esc(s.n)}" type="button">${esc(s.n)}</button>`).join(''); }
+    else { q.pick = []; q.sh = shuffle(q.win); h += `<p class="st-q">Put these steps of <b>${esc(q.p.name)}</b> in order</p><p class="st-s">Tap the steps in sequence.</p><div id="ordl">${q.sh.map((t, i) => `<button class="b st-o" data-i="${i}" type="button">${esc(t)}</button>`).join('')}</div><div id="ordp" class="st-s"></div>`; }
+    body.querySelector('#qa').innerHTML = h + '<div id="fbk"></div><div class="st-r"><button class="b sm" id="skp" type="button">Skip</button></div>';
+    $('skp').onclick = () => next();
+    if (q.T === 'name') body.querySelectorAll('.st-o').forEach(b => b.onclick = () => { if (q.done) return; const ok = b.dataset.k === q.t; b.classList.add(ok ? 'ok' : 'bad'); body.querySelector(`.st-o[data-k="${q.t}"]`).classList.add('ok'); ans(ok, nm(b.dataset.k), nm(q.t)); });
+    if (q.T === 'lesion') body.querySelectorAll('.st-o').forEach(b => b.onclick = () => { if (q.done) return; const ok = b.dataset.n === q.s.n; b.classList.add(ok ? 'ok' : 'bad'); body.querySelectorAll('.st-o').forEach(x => { if (x.dataset.n === q.s.n) x.classList.add('ok'); }); showSyn(q.s); ans(ok, b.dataset.n, q.s.n); });
+    if (q.T === 'order') body.querySelectorAll('#ordl .st-o').forEach(b => b.onclick = () => { if (q.done || b.disabled) return; b.disabled = true; b.classList.add('ok'); q.pick.push(q.sh[+b.dataset.i]); $('ordp').textContent = q.pick.map((t, i) => (i + 1) + '. ' + t).join('  '); if (q.pick.length === q.win.length) { const ok = q.pick.every((t, i) => t === q.ans[i]); ans(ok, q.pick.join(' → '), q.ans.join(' → ')); } });
+  }
+  function end() {
+    if (ended) return; ended = true; clearInterval(iv); unmark(); const ok = qs.filter(q => q.ok).length, pct = Math.round(100 * ok / N), used_ = PER * N - left;
+    st.ex = st.ex || { n: 0, best: 0 }; st.ex.n++; st.ex.best = Math.max(st.ex.best, pct); save();
+    cur_ = null;
+    body.querySelector('#qa').innerHTML = `<p class="st-q">Exam complete: ${ok}/${N} (${pct}%)</p><p class="st-s">Time ${fmt(used_)} · best ${st.ex.best}%</p>` + qs.map((q, i) => `<div class="st-c" style="min-height:0"><p class="st-s">${i + 1}. ${q.T === 'find' ? 'Find it' : q.T === 'name' ? 'Name it' : q.T === 'order' ? 'Pathway order' : 'Lesion'} · <b class="${q.ok ? 'good' : 'bad'}">${q.ok ? 'correct' : 'wrong'}</b></p><p class="st-t">${q.T === 'lesion' ? esc(q.s.sg.map(g => SIGNS[g]).join('; ')) + '<br>' : ''}${q.ok ? esc(q.correct) : 'Your answer: ' + esc(q.user || '-') + '<br>Correct: <b>' + esc(q.correct || qLabel(q)) + '</b>'}</p>${q.ids.some(k => CENT[k]) ? `<button class="b sm" data-r="${i}" type="button">Show in 3D</button>` : ''}</div>`).join('') + '<div class="st-r"><button class="b" id="again" type="button">New exam</button></div>';
+    body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const q = qs[+b.dataset.r]; if (q.s) showSyn(q.s); else { mark(q.ids); look(q.ids.find(k => CENT[k]), 3.4); } });
+    $('again').onclick = () => exam();
+  }
+  body.innerHTML = `<p class="st-t">Timed exam: ${N} mixed questions (find it, name it, pathway order, lesion) in ${fmt(PER * N)}. A full review follows.</p>${filterUI(true)}<div id="qa"><div class="st-r"><button class="b" id="go" type="button">Start exam</button></div></div>`;
+  bindFilters(() => exam());
+  $('go').onclick = () => { iv = setInterval(() => { left--; const t = $('tm'); if (t) t.textContent = fmt(left); if (left <= 0) end(); }, 1000); draw(); };
+  pickFn = id => { const q = cur_; if (!q || q.T !== 'find' || q.done) return !!q; if (!id) return true; ans(id === q.t, nm(id), nm(q.t)); return true; };
+  cleanup = () => { clearInterval(iv); try { CB.setPalette(null); } catch (e) {} };
 }
 
 /* ---------- 5. Clinical cases ---------- */
@@ -324,8 +408,8 @@ function blank() {
 
 /* ---------- registration, panel UI ---------- */
 CB.onPick.push((id, e) => pickFn ? !!pickFn(id, e) : false);
-const TOOLS = [['find', 'Find it', '3D spot quiz', findIt], ['name', 'Name it', 'Multiple choice', nameIt], ['cards', 'Flashcards', 'Spaced repetition', flash_], ['lesion', 'Lesion localiser', 'Signs to site', localiser], ['cases', 'Clinical cases', 'Click the lesion', cases], ['blank', 'Blank-label test', 'Hidden labels', blank]];
-const TITLES = { find: 'FIND IT', name: 'NAME IT', cards: 'FLASHCARDS', lesion: 'LESION LOCALISER', cases: 'CLINICAL CASES', blank: 'BLANK-LABEL TEST' };
+const TOOLS = [['find', 'Find it', '3D spot quiz', findIt], ['name', 'Name it', 'Multiple choice', nameIt], ['cards', 'Flashcards', 'Spaced repetition', flash_], ['lesion', 'Lesion localiser', 'Signs to site', localiser], ['exam', 'Timed exam', 'Mixed questions + review', exam], ['cases', 'Clinical cases', 'Click the lesion', cases], ['blank', 'Blank-label test', 'Hidden labels', blank]];
+const TITLES = { find: 'FIND IT', name: 'NAME IT', cards: 'FLASHCARDS', lesion: 'LESION LOCALISER', exam: 'TIMED EXAM', cases: 'CLINICAL CASES', blank: 'BLANK-LABEL TEST' };
 function launch(key) { const t = TOOLS.find(x => x[0] === key); open(key, TITLES[key], t[3]); }
 function renderProg() {
   const p = $('st-prog'); if (!p) return; const pc = o => o.n ? Math.round(100 * o.ok / o.n) + '% (' + o.ok + '/' + o.n + ')' : '-';
