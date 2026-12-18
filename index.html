@@ -267,6 +267,28 @@ dl.keys dd{margin:0}
  #hint{display:none}
  #labels .lb{font-size:11px}
 }
+
+.b.dd{gap:7px}.b.dd em{font-style:normal;color:var(--dim);font-size:11px}#modeSw{width:14px;height:14px;border-radius:3px;flex:none;border:1px solid rgba(255,255,255,.25)}
+.pop{min-width:230px;max-height:70vh;overflow:auto;padding:6px;z-index:6;display:flex;flex-direction:column}
+.pop[hidden]{display:none}
+.pop button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 10px;cursor:pointer;color:#cdeefa;font:14px var(--sans);text-align:left;min-height:38px}
+.pop button i{width:30px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(255,255,255,.2)}
+.pop button span{flex:1}.pop kbd,#itools kbd{font:11px var(--mono);color:var(--dim);border:1px solid var(--line);padding:0 5px}
+.pop button:hover,.pop button:focus-visible{background:rgba(57,225,255,.14);color:#fff;outline:none}
+.pop button[aria-pressed=true]{background:rgba(57,225,255,.22);color:#fff}
+#legend{right:18px;bottom:96px;width:240px;max-height:52vh;overflow:auto;padding:8px 10px;z-index:3;scrollbar-width:thin;scrollbar-color:var(--cy2) transparent}
+#legend[hidden]{display:none}#info:not(.off)~#legend,#sec:not(.off)~#legend,#pw:not(.off)~#legend{right:416px}
+#legend h6{margin:0 0 6px;font:600 12px var(--mono);color:var(--cy);letter-spacing:.06em}
+#legend .lgi button,.lgl{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:3px 4px;cursor:pointer;color:#d6eef6;font:12.5px var(--sans);text-align:left;min-height:24px}
+#legend .lgi button i{width:14px;height:10px;border-radius:2px;flex:none}
+#legend .lgi button:hover{background:rgba(57,225,255,.12)}#legend .lgi button[aria-pressed=true]{background:rgba(255,122,46,.22);color:#fff}
+.lgn{margin:6px 0 0;font:11px var(--mono);color:var(--dim)}
+.lgl{margin-top:6px;border:1px solid var(--line);justify-content:center}.lgl[aria-pressed=true]{background:rgba(57,225,255,.22);color:#fff}
+#itools{display:flex;gap:6px;margin-top:8px}#itools[hidden]{display:none}#itools .b{height:32px}
+.secx{width:100%!important;margin:0 0 8px}
+body.light #hdr h1{color:#0a2a38;text-shadow:none}body.light #hdr p,body.light #stat,body.light #stat b{color:#31596a}
+body.light #labels .lb{color:#0a2a38;text-shadow:0 0 3px #fff}body.light #fx{display:none}body.light #hint{color:#31596a;text-shadow:none}
+@media (max-width:900px){#legend{left:8px;right:auto;top:64px;bottom:auto;width:150px;max-height:24vh;padding:5px 7px}#legend .lgi button{font-size:11px;min-height:20px;padding:1px 3px}#legend .lgn{display:none}.pop{max-width:calc(100vw - 16px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -324,24 +346,31 @@ dl.keys dd{margin:0}
    <button class="sw" id="act" type="button" aria-pressed="true"><i style="background:#ffffff"></i><span>Neural activity</span></button>
    <button class="sw" id="rot" type="button" aria-pressed="true"><i style="background:#7cffc9"></i><span>Auto-rotate</span></button>
    <label class="rng">Hologram glow<input type="range" id="glow" min="0.25" max="1.4" step="0.05" value="0.7"></label>
-   <label class="rng">Explode parts apart<input type="range" id="exp" min="0" max="1" step="0.01" value="0"></label>
+   <label class="rng">Explode: regions, then individual structures<input type="range" id="exp" min="0" max="1" step="0.01" value="0"></label>
+   <h5>See inside</h5>
+   <button class="sw" id="dFocus" type="button" aria-pressed="false"><i style="background:#ff7a2e"></i><span>Focus on selected (F)</span></button>
+   <button class="sw" id="dCut" type="button" aria-pressed="false"><i style="background:#39e1ff"></i><span>Cut-away in front of selected (X)</span></button>
+   <label class="rng">Cut-away radius<input type="range" id="cutr" min="0.15" max="1.3" step="0.01" value="0.55"></label>
+   <label class="rng">Peel layers outside-in: <span id="peelT">All layers</span><input type="range" id="peel" min="0" max="3" step="1" value="0"></label>
+   <h5>Performance</h5>
+   <button class="sw" id="perf" type="button" aria-pressed="false"><i style="background:#7cffc9"></i><span>Low quality (faster)</span></button>
    <h5>Slice</h5>
-   <select id="slc" class="b" aria-label="Slice plane"><option value="">No slice</option><option value="x">Sagittal</option><option value="z">Coronal</option><option value="y">Axial (horizontal)</option></select>
+   <select id="slc" class="b" aria-label="Slice plane"><option value="">No slice</option><option value="x">Sagittal (keep left)</option><option value="xr">Sagittal (keep right)</option><option value="z">Coronal</option><option value="y">Axial (horizontal)</option></select>
    <label class="rng">Slice depth<input type="range" id="slp" min="-1" max="1" step="0.005" value="0.1" disabled></label>
    <h5>Keyboard</h5>
-   <dl class="keys"><dt>1–4</dt><dd>Render mode</dd><dt>D</dt><dd>Deep view</dd><dt>R</dt><dd>Auto-rotate</dd><dt>Space</dt><dd>Play / pause pathway</dd><dt>← →</dt><dd>Pathway steps</dd><dt>Esc</dt><dd>Close / exit</dd><dt>?</dt><dd>Quick guide</dd></dl>
+   <dl class="keys"><dt>1–9, 0</dt><dd>Colour mode</dd><dt>F</dt><dd>Focus on selection</dd><dt>X</dt><dd>Cut-away</dd><dt>D</dt><dd>Deep view</dd><dt>R</dt><dd>Auto-rotate</dd><dt>Space</dt><dd>Play / pause pathway</dd><dt>← →</dt><dd>Pathway steps</dd><dt>Esc</dt><dd>Close / exit</dd><dt>?</dt><dd>Quick guide</dd></dl>
   </div>
  </section>
 </aside>
 
 <aside id="info" class="pn off" aria-live="polite">
- <div id="ihead"><small id="icat"></small><h3 id="iname"></h3><div class="aka" id="iaka"></div><div class="xy" id="ixy"></div><button id="iback" type="button" hidden>← Back to pathway</button><button id="ix" aria-label="Close details">×</button></div>
+ <div id="ihead"><small id="icat"></small><h3 id="iname"></h3><div class="aka" id="iaka"></div><div class="xy" id="ixy"></div><div id="itools" hidden><button class="b sm" id="focusB" type="button" aria-pressed="false" title="Show only this structure and its related structures (F)">Focus <kbd>F</kbd></button><button class="b sm" id="cutB" type="button" aria-pressed="false" title="Cut away everything between the camera and this structure (X)">Cut-away <kbd>X</kbd></button></div><button id="iback" type="button" hidden>← Back to pathway</button><button id="ix" aria-label="Close details">×</button></div>
  <div id="ibody"></div>
 </aside>
 
 <aside id="sec" class="pn off" aria-live="polite" aria-label="Cross-section">
  <div class="ph"><small>Cross-section</small><h3 id="sname"></h3><div id="ssub"></div><button id="sx" aria-label="Exit cross-section">×</button></div>
- <div class="sbody"><div id="sdiag" hidden></div><p id="sdesc"></p><h5>In this slice</h5><div class="chips" id="schips"></div></div>
+ <div class="sbody"><label class="rng secx">Explode slice apart<input type="range" id="exp2" min="0" max="1" step="0.01" value="0"></label><div id="sdiag" hidden></div><p id="sdesc"></p><h5>In this slice</h5><div class="chips" id="schips"></div></div>
 </aside>
 <aside id="pw" class="pn off" aria-live="polite" aria-label="Pathway player">
  <div class="ph"><small id="pcat">Pathway</small><h3 id="pname"></h3><div id="psub"></div><button id="px" aria-label="Exit pathway">×</button></div>
@@ -353,14 +382,22 @@ dl.keys dd{margin:0}
 
 <nav id="dock" class="pn" aria-label="View controls">
  <div class="grp" id="mgrp"><button class="b" id="menu" aria-pressed="false">Explore</button></div>
- <div class="grp" role="group" aria-label="Render mode"><span>Mode</span>
-  <button class="b" data-mode="0" aria-pressed="true">Hologram</button><button class="b" data-mode="1" aria-pressed="false">Tissue</button><button class="b" data-mode="2" aria-pressed="false">Atlas</button><button class="b" data-mode="3" aria-pressed="false">Brodmann</button>
+ <div class="grp" role="group" aria-label="Colour mode"><span>Mode</span>
+  <button class="b dd" id="modeBtn" type="button" aria-haspopup="true" aria-expanded="false" title="Colour mode (keys 1-9, 0)"><i id="modeSw"></i><b id="modeName">Hologram</b><em>&#9662;</em></button>
  </div>
  <div class="grp" role="group" aria-label="Standard views"><span>View</span>
   <button class="b sm" data-view="lat" aria-pressed="false">Lateral</button><button class="b sm" data-view="med" aria-pressed="false">Medial</button><button class="b sm" data-view="sup" aria-pressed="false">Superior</button><button class="b sm" data-view="inf" aria-pressed="false">Inferior</button><button class="b sm" data-view="ant" aria-pressed="false">Anterior</button><button class="b sm" data-view="post" aria-pressed="false">Posterior</button>
+  <button class="b sm dd" id="viewBtn" type="button" aria-haspopup="true" aria-expanded="false">More<em>&#9662;</em></button>
  </div>
  <div class="grp"><button class="b" id="deep" aria-pressed="false" title="Ghost the cortex to reveal and click deep structures (D)">Deep view</button><button class="b" id="rst">Reset</button><button class="b" id="help" aria-label="Quick guide" title="Quick guide (?)">?</button></div>
 </nav>
+<div id="modeMenu" class="pn pop" role="menu" hidden></div>
+<div id="viewMenu" class="pn pop" role="menu" hidden>
+ <button type="button" role="menuitem" data-view="midsag" aria-pressed="false"><span>Mid-sagittal section</span></button>
+ <button type="button" role="menuitem" data-view="basal" aria-pressed="false"><span>Basal view with brainstem</span></button>
+ <button type="button" role="menuitem" data-split="1" id="splitB" aria-pressed="false"><span>Split hemispheres</span></button>
+</div>
+<div id="legend" class="pn" hidden aria-label="Colour legend"></div>
 <div id="tip"></div>
 <div id="toast" role="status"></div>
 <div id="hint">Drag to rotate · scroll to zoom · click a structure · try the Pathways tab</div>
@@ -391,6 +428,12 @@ dl.keys dd{margin:0}
 </div>
 
 <script src="data.js"></script>
+<script src="anat-cortex.js"></script>
+<script src="anat-sub.js"></script>
+<script src="anat-hind.js"></script>
+<script src="anat-path.js"></script>
+<script src="anat-path2.js"></script>
+<script src="modes.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
@@ -401,5 +444,6 @@ dl.keys dd{margin:0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="brain.js"></script>
+<script src="study.js"></script>
 </body>
 </html>
