@@ -25,7 +25,7 @@ css.textContent = `
 #st-ov .st-q{font-size:17px;margin:0 0 10px;color:#fff;line-height:1.35}
 #st-ov .st-t{font-size:14px;color:#cfeaf3;line-height:1.5;margin:8px 0}
 #st-ov .st-t b{color:var(--cy)}
-#st-ov .st-r{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#st-ov .st-r{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#st-ov .st-r select{flex:1 1 calc(50% - 6px)!important;width:auto!important;min-width:0;max-width:100%;text-overflow:ellipsis}
 #st-ov .st-o{display:block;width:100%;text-align:left;margin:5px 0;white-space:normal;height:auto;min-height:40px;padding:6px 11px}
 #st-ov .st-o.ok{border-color:#6dff7a;background:rgba(109,255,122,.18);color:#fff}
 #st-ov .st-o.bad{border-color:#ff5d5d;background:rgba(255,93,93,.18);color:#fff}

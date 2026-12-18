@@ -984,8 +984,8 @@ subdural: { n: "Subdural space", s: "Subdural space", a: "Dural border cell laye
     });
     ST('trapezoid', [bsP(0.41, -1.55, 0.68), bsP(0.41, -0.7, 0.58), bsP(0.41, 0, 0.55), bsP(0.41, 0.7, 0.58), bsP(0.41, 1.55, 0.68)], 0.0075, 0xc9a8ff, WMO);
     SN('ipn', 0.085, 0, 0.62, [0.022, 0.014, 0.018], 0xb48cff);
-    SN('dorsal_raphe', 0.12, PI, 0.28, [0.013, 0.022, 0.013], SER);
-    SN('median_raphe', 0.24, 0, 0.14, [0.012, 0.02, 0.012], SER);
+    SN('dorsal_raphe', 0.12, PI, 0.28, [0.018, 0.026, 0.018], SER);
+    SN('median_raphe', 0.24, 0, 0.14, [0.018, 0.024, 0.018], SER);
     // conus, filum, cauda equina below the cervical cord end (0,-1.62,-0.47)
     ST('conus', [[0, -1.56, -0.47], [0.002, -1.63, -0.47], [0, -1.7, -0.468]], t => 0.007 + 0.052 * Math.pow(1 - t, 1.3), 0xffb04a, { tis: TIS.bs, n: 24 });
     ST('filum', [[0, -1.69, -0.468], [0.002, -1.8, -0.47], [0, -1.9, -0.47]], 0.0035, 0xffffff, { tis: TIS.wm, layer: 'hind', n: 20, m: 6 });
@@ -1100,7 +1100,7 @@ subdural: { n: "Subdural space", s: "Subdural space", a: "Dural border cell laye
     });
     // arachnoid granulations along the SSS
     [2, 3, 4, 5, 6, 7, 8, 9].forEach((k, n) => { const p = A.K.sss[k]; [-1, 1].forEach(sd => A.ell('arach_gran', [0.05 * sd, p[1] - 0.005, p[2] + (n % 2 ? 0.02 : -0.02)], [0.016, 0.016, 0.02], { grp: 'mid', layer: 'mening', tint: 0xcfd8ff, tis: 0xe8e0f0, alpha: 0.85, seg: [8, 6] })); });
-    A.ell('magendie', [0, -0.9, -0.5], [0.014, 0.014, 0.014], { grp: 'stem', layer: 'mening', tint: 0xffe066, seg: [10, 8] });
+    A.ell('magendie', [0, -0.9, -0.5], [0.02, 0.02, 0.02], { grp: 'stem', layer: 'mening', tint: 0xffe066, seg: [10, 8] });
     const CIS = (id, c, r) => A.ell(id, c, r, { grp: 'mid', layer: 'mening', tint: 0x5aa0ff, tis: TIS.vent, alpha: 0.3, seg: [14, 10] });
     CIS('cist_magna', [0, -1.02, -0.6], [0.1, 0.06, 0.1]);
     CIS('cist_pont', [0, -0.6, 0.07], [0.12, 0.15, 0.045]);

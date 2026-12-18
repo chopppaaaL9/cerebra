@@ -187,6 +187,29 @@ void main(){
   vec3 V = normalize(cameraPosition - vW);
   float ndv = clamp(dot(N, V), 0.0, 1.0);
   float fres = pow(1.0 - ndv, 2.2);
+  // cheap path: structures that are ghosted by focus / isolate / legend-isolate and not hovered, selected or on the pathway skip the expensive shading
+  {
+    float hi0 = max(vSel, vPath);
+    bool ghosted = (uFocusOn > 0.5 && vFoc < 0.5) || vVis < 0.6 || (uIso > 0.5 && uHasSel > 0.5 && hi0 < 0.01 && uCortex < 0.5);
+    if (ghosted && hi0 < 0.01 && vHov < 0.01 && uReveal > 0.999 && uCutOn < 0.5 && uTerOn < 0.5) {
+      float ca = vVis;
+      if (uFocusOn > 0.5) ca *= mix(0.045, 1.0, vFoc);
+      vec3 cc;
+      if (uMode < 0.5) {
+        ca *= uAlpha * mix(1.0, 0.13, uGhost);
+        if (uCortex < 0.5) ca *= mix(0.2, 0.34, uDeep) * (1.0 - uHasSel * mix(0.6, 0.74, uIso));
+        else ca *= 1.0 - uIso * uHasSel * 0.25;
+        cc = uTint * (0.1 + 0.5 * fres) * (front ? 1.0 : 0.35) * (1.0 - uHasSel * mix(0.5, 0.68, uIso)) * uGain * 1.4;
+      } else {
+        vec3 b0 = uMode < 1.5 ? uTis : (uMode < 2.5 ? vA : (uMode < 3.5 ? vB : vP));
+        if (uMode > 4.5) b0 = vP;
+        ca *= mix(1.0, 0.13, uGhost) * (1.0 - uIso * uHasSel * 0.3);
+        cc = b0 * (0.45 + 0.4 * max(dot(N, vec3(0.45, 0.85, 0.55)), 0.0)) * (front ? 1.0 : 0.5);
+      }
+      if (ca < 0.012 || (uFocusOn > 0.5 && ca < 0.06)) discard;
+      gl_FragColor = vec4(cc, ca); return;
+    }
+  }
   float act = 0.0;
   if (uAct > 0.0) {
     float sp = pow(max(0.0, sin(uTime * 1.3 + vSeed * 97.0)), 40.0) * step(0.965, fract(vSeed * 13.17));
@@ -214,7 +237,7 @@ void main(){
     col = mix(col, uSelCol * (0.5 + 0.8 * fres) * (0.8 + 0.4 * pulse), vSel);
     col += vec3(0.25, 0.6, 0.8) * vHov * (0.2 + fres * 0.5) * (0.5 + hpulse);
     alpha = uAlpha * mix(1.0, 0.13, uGhost * (1.0 - hi));
-    if (uCortex < 0.5) alpha *= mix(0.2, 0.34, uDeep) * (1.0 - uHasSel * (1.0 - hi) * mix(0.6, 0.74, uIso)) + hi * 0.3;
+    if (uCortex < 0.5) alpha *= mix(0.2, 0.27, uDeep) * (1.0 - uHasSel * (1.0 - hi) * mix(0.6, 0.74, uIso)) + hi * 0.3;
     else alpha *= 1.0 - uIso * uHasSel * (1.0 - hi) * 0.25;
   } else {
     vec3 base = uMode < 1.5 ? uTis : (uMode < 2.5 ? vA : (uMode < 3.5 ? vB : vP));
@@ -245,7 +268,7 @@ void main(){
   }
   col += uTint * act * 1.3 + vec3(1.0) * act * 0.25;
   col += uTint * edge * 3.0 + vec3(1.0) * edge;
-  if (uMode < 0.5) col *= uGain * 1.4;
+  if (uMode < 0.5) col *= uGain * 1.4 * mix(1.0, mix(0.7, 1.0, max(hi, uCortex)), uDeep);
   col += vec3(0.3, 0.8, 1.0) * cutRim * 0.5;
   alpha *= vVis;
   if (uFocusOn > 0.5) alpha *= mix(0.045, 1.0, vFoc);
@@ -711,10 +734,10 @@ step('Laying white-matter commissures and the corpus callosum', () => {
     const grp = s > 0 ? 'deepR' : 'deepL';
     const N = (id, c, r, tint, tis) => E(id, [c[0] * s, c[1], c[2]], Array.isArray(r) ? r : [r, r, r], tint, tis, grp);
     N('hyp_po', [0.025, -0.1, 0.21], 0.018, 0xff9ae6, TIS.grey);
-    N('hyp_sch', [0.012, -0.19, 0.25], 0.01, 0xffe0a0, TIS.grey);
+    N('hyp_sch', [0.012, -0.19, 0.25], 0.016, 0xffe0a0, TIS.grey);
     N('hyp_so', [0.06, -0.19, 0.22], [0.02, 0.008, 0.02], 0xc6a0ff, TIS.grey);
-    N('hyp_pvn', [0.018, -0.08, 0.14], [0.01, 0.02, 0.025], 0xb48cff, TIS.grey);
-    N('hyp_arc', [0.015, -0.19, 0.13], 0.012, 0xff6bd8, TIS.grey);
+    N('hyp_pvn', [0.018, -0.08, 0.14], [0.015, 0.022, 0.026], 0xb48cff, TIS.grey);
+    N('hyp_arc', [0.015, -0.19, 0.13], 0.017, 0xff6bd8, TIS.grey);
     N('hyp_vmh', [0.03, -0.15, 0.11], 0.02, 0xff7aa8, TIS.grey);
     N('hyp_lh', [0.06, -0.13, 0.1], [0.02, 0.03, 0.06], 0xffa860, TIS.grey);
     N('septal', [0.025, -0.03, 0.29], [0.018, 0.03, 0.025], 0xff8ad0, TIS.grey);
@@ -1167,10 +1190,36 @@ function pickAt(cx, cy) {
     if (r < 0) continue;
     const id = IDS[r]; if (!id) continue;
     if (cutHit(h.point, id)) continue;
-    return id;
+    return padPick(cx, cy, id, h.distance) || id;
   }
-  return null;
+  return padPick(cx, cy, null, 1e9);
 }
+// screen-space padding so tiny structures stay clickable: nearest visible small structure centroid within ~10px,
+// only if nothing was hit or the candidate lies in front of the hit surface
+const _pv = new THREE.Vector3(), PADPX = 10;
+function padPick(cx, cy, hitId, hitD) {
+  if (hitId && !S.deep && !(S.focus && S.sel)) return null;
+  const r = canvas.getBoundingClientRect(); let best = null, bd = PADPX * PADPX;
+  for (const id in CENT) {
+    if (!R[id] || id === hitId) continue;
+    const lay = RIDLAYER[id]; if (lay === 'cortex' || lay === 'func' || lay === 'mening' || RIDCORTEX[id]) continue;
+    const ri = ix(id); if (ri < 0 || !pickable(ri)) continue;
+    const c = CENT[id]; if (!G[c.grp] || !G[c.grp].visible) continue;
+    if (lay && LAYER[lay] && LAYER[lay].length && !LAYER[lay].some(o => o.visible)) continue;
+    const p = centWorld(id); if (!p) continue;
+    if (S.slice && SLICE.planes.some(pl => pl.distanceToPoint(p) < 0)) continue;
+    const d = p.distanceTo(camera.position);
+    _pv.copy(p).project(camera); if (_pv.z > 1 || _pv.z < -1) continue;
+    const dx = (_pv.x * 0.5 + 0.5) * r.width + r.left - cx, dy = (-_pv.y * 0.5 + 0.5) * r.height + r.top - cy, q = dx * dx + dy * dy;
+    if (q >= bd) continue;
+    if (hitId && !S.deep && d > hitD - 0.02) continue;
+    if (cutHit(p, id)) continue;
+    bd = q; best = id;
+  }
+  return best;
+}
+addEventListener('pointerdown', () => document.body.classList.add('hint-off'), { once: true, capture: true });
+addEventListener('wheel', () => document.body.classList.add('hint-off'), { once: true, passive: true });
 let downAt = null, lastHover = 0, hoverXY = null, hoverDirty = false, dragging = false;
 canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY, performance.now()]; dragging = true; setHover(null); stopIdle(); });
 addEventListener('pointerup', () => { dragging = false; });
@@ -1389,12 +1438,32 @@ function applyMaterials() {
   (LAYER.vent || []).forEach(o => { const m = o.material; if (!holo) { m.transparent = true; m.depthWrite = false; } });
   LMATS.forEach(m => { m.blending = (!holo && S.bgLight) ? THREE.NormalBlending : THREE.AdditiveBlending; });
   U.uMode.value = MODES[S.mode].u;
-  setBloom();
+  setBloom(); cullGhost();
+}
+// hide whole meshes whose structures are all fully ghosted (focus mode) or peeled away: no vertex/blend work for them
+const _rset = new WeakMap();
+function meshRids(o) {
+  let s = _rset.get(o); if (s) return s; s = new Set();
+  const g = o.geometry, a = g.attributes.rid, b = g.attributes.sid; if (!a) { _rset.set(o, s); return s; }
+  for (let i = 0; i < a.count; i++) { s.add(a.getX(i)); if (b) { const q = b.getX(i); if (q >= 0) s.add(q); } }
+  s.delete(-1); s.forEach(v => { if (v >= HLN) s.clear(); }); _rset.set(o, s); return s;
+}
+function cullGhost() {
+  const foc = !!(S.focus && S.sel && CENT[S.sel]);
+  for (const k in LAYER) (LAYER[k] || []).forEach(o => {
+    if (!o.geometry || !o.geometry.attributes.rid || o.userData.line && !o.isMesh) return;
+    let hide = false;
+    if (foc || S.peel) {
+      const rs = meshRids(o); hide = rs.size > 0;
+      if (hide) for (const r of rs) { if (PALD[r * 4 + 3] > 0 && (!foc || HLD[r * 4 + 3] > 0 || HLD[r * 4 + 2] > 0 || HLD[r * 4 + 1] > 0 || HLD[r * 4] > 0)) { hide = false; break; } }
+    }
+    o.visible = (S.layers[k] !== false) && !hide;
+  });
 }
 function setBloom() {
   const holo = S.mode === 0, g = U.uGain.value;
   bloom.enabled = holo && !S.lowq;
-  bloom.strength = holo ? 0.25 + 0.55 * g : 0.28; bloom.threshold = holo ? 0.28 : 0.6; bloom.radius = holo ? 0.5 : 0.4;
+  bloom.strength = holo ? (0.25 + 0.55 * g) * (S.deep ? 0.45 : 1) : 0.28; bloom.threshold = holo ? 0.28 : 0.6; bloom.radius = holo ? 0.5 : 0.4;
 }
 function setDeep(on) { S.deep = on; U.uDeep.value = on ? 1 : 0; press($('deep'), on); applyMaterials(); }
 $('deep').addEventListener('click', () => setDeep(!S.deep));
@@ -1899,12 +1968,13 @@ function setSection(id) {
   document.querySelectorAll('[data-sec]').forEach(b => press(b, b.dataset.sec === id));
   $('sec').classList.remove('off'); closeDrawer();
   exSecOffsets(C, T, acc); SEC.pb = { bx, bp, ba, C: C.clone() }; applyExplode(true);
-  const dist = (innerWidth < innerHeight ? 1.45 : 1.15) * (sec.box[0] / 0.35); SEC.dist0 = dist;
+  const dist = (innerWidth < innerHeight ? 1.3 : 0.8) * (sec.box[0] / 0.35); SEC.dist0 = dist; controls.minDistance = 0.18;
   flyTo(C.clone().addScaledVector(T, -dist * 0.93).addScaledVector(A, dist * 0.36), C.clone().addScaledVector(A, -0.04), 1.4);
   setHash('section-' + id);
 }
 function exitSection() {
   if (!SEC.cur) return;
+  controls.minDistance = 1.1;
   const wasSvg = !!SEC.cur.svg; SEC.cur = null; $('sdiag').innerHTML = ''; SEC.pts = []; SEC.els = []; $('sxl').innerHTML = ''; $('sec').classList.add('off');
   document.querySelectorAll('[data-sec]').forEach(b => press(b, false));
   if (!wasSvg) { S.slice = ''; clipAll(null); setSlice(); }
@@ -1916,17 +1986,20 @@ function updateSectionLabels() {
   if (!SEC.cur || !SEC.els.length) return;
   const W = innerWidth, H = innerHeight, hidden = !$('info').classList.contains('off') && innerWidth <= 900;
   const c = v3.copy(SPINE.getPointAt(SEC.cur.t)).project(camera), cx = (c.x * 0.5 + 0.5) * W;
-  const boxes = [];
-  SEC.pts.forEach((o, k) => {
-    const el = SEC.els[k]; v3.copy(o.p).project(camera);
-    let x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H;
-    const left = x < cx, ly0 = y;
-    let ly = y; for (let n = 0; n < 8 && boxes.some(b => b.l === left && Math.abs(b.y - ly) < 15); n++) ly += 15 * (n % 2 ? -n : n);
-    boxes.push({ l: left, y: ly });
+  const items = SEC.pts.map((o, k) => { v3.copy(o.p).project(camera); const x = (v3.x * 0.5 + 0.5) * W, y = (-v3.y * 0.5 + 0.5) * H; return { k, x, y, ly: y, left: x < cx, z: v3.z }; });
+  [true, false].forEach(side => {
+    const g = items.filter(i => i.left === side).sort((a, b) => a.y - b.y), GAP = 15;
+    for (let i = 1; i < g.length; i++) if (g[i].ly < g[i - 1].ly + GAP) g[i].ly = g[i - 1].ly + GAP;
+    const over = g.length ? g[g.length - 1].ly - (H - 90) : 0;
+    if (over > 0) g.forEach(i => i.ly -= over);
+    for (let i = g.length - 2; i >= 0; i--) if (g[i].ly > g[i + 1].ly - GAP) g[i].ly = g[i + 1].ly - GAP;
+  });
+  items.forEach(it => {
+    const el = SEC.els[it.k], left = it.left, x = it.x, ly = it.ly;
     el.classList.toggle('lft', left);
-    el.style.opacity = hidden || v3.z > 1 ? 0 : 1;
+    el.style.opacity = hidden || it.z > 1 ? 0 : 1;
     el.style.transform = `translate(${x.toFixed(1)}px,${ly.toFixed(1)}px) translate(${left ? 'calc(-100% + 4px)' : '-4px'},-50%)`;
-    el.querySelector('i').style.transform = `translateY(${(ly0 - ly).toFixed(1)}px)`;
+    el.querySelector('i').style.transform = `translateY(${(it.y - ly).toFixed(1)}px)`;
   });
 }
 function buildSectionList() {
@@ -1974,7 +2047,7 @@ function buildLabels() {
 const DEEPSET = new Set(['thalamus', 'caudate', 'putamen', 'hippocampus', 'latvent', 'cc_body']);
 const v3 = new THREE.Vector3();
 function updateLabels() {
-  const W = innerWidth, H = innerHeight;
+  const W = innerWidth, H = innerHeight, placed = [];
   for (const k in LBLEL) {
     const el = LBLEL[k];
     let show = S.labels && !S.sel && !P.pw;
@@ -1989,7 +2062,9 @@ function updateLabels() {
       if (show) {
         p.project(camera);
         if (p.z > 1) show = false;
-        el.style.transform = `translate(${((p.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-p.y * 0.5 + 0.5) * H).toFixed(1)}px) translate(-50%,-50%)`;
+        const sx = (p.x * 0.5 + 0.5) * W, sy = (-p.y * 0.5 + 0.5) * H, w = el._w || (el._w = el.offsetWidth || 70);
+        if (placed.some(b => Math.abs(b.x - sx) < (b.w + w) / 2 + 6 && Math.abs(b.y - sy) < 15)) show = false;
+        else { placed.push({ x: sx, y: sy, w }); el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-50%)`; }
       }
     }
     el.style.opacity = show ? 1 : 0;
@@ -2006,7 +2081,7 @@ function updateMarkers() {
     const show = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 && (k <= P.i + 1 || k === P.mk.length - 1);
     el.style.opacity = show ? (k === P.i ? 1 : 0.8) : 0;
     el.style.pointerEvents = show ? 'auto' : 'none';
-    const x = (v3.x * 0.5 + 0.5) * W, r = k === P.i ? 12 : 10, lft = k === P.i && x > W - (W > 900 ? 640 : 220);
+    const x = (v3.x * 0.5 + 0.5) * W, r = k === P.i ? 12 : 10, lft = k === P.i && (x > W - (W > 900 ? 640 : 220) || (W > 900 && x + el.offsetWidth + 30 > W - 400));
     el.classList.toggle('lft', lft);
     el.style.transform = `translate(${x.toFixed(1)}px,${((-v3.y * 0.5 + 0.5) * H).toFixed(1)}px) translate(${lft ? `calc(-100% + ${r}px)` : -r + 'px'},-50%)`;
   });
@@ -2298,7 +2373,7 @@ function rebuildPalette() {
     if (useP) { const c = colorFor(m, id) || (m.u === 5 ? TBNULL : DIM); PALD[i * 4] = Math.round(c.r * 255); PALD[i * 4 + 1] = Math.round(c.g * 255); PALD[i * 4 + 2] = Math.round(c.b * 255); }
     PALD[i * 4 + 3] = a;
   }
-  PALT.needsUpdate = true;
+  PALT.needsUpdate = true; if (typeof cullGhost === 'function') cullGhost();
 }
 function updateLegend() {
   const m = MODES[S.mode], box = $('legend'), items = legendOf(m);
@@ -2309,6 +2384,7 @@ function updateLegend() {
   box.innerHTML = `<h6>${esc(m.n)}</h6><div class="lgi">${items.map(e => `<button type="button" data-k="${esc(e.k ?? e.n)}" aria-pressed="${S.iso === (e.k ?? e.n)}"><i style="background:${esc(e.c)}"></i><span>${esc(e.n)}</span></button>`).join('')}</div>${empty}${items.length && (m.key) ? '<p class="lgn">Click an entry to isolate that group</p>' : ''}${light}`;
 }
 $('legend').addEventListener('click', e => {
+  if (e.target.closest('h6') && innerWidth <= 900) { $('legend').classList.toggle('open'); return; }
   if (e.target.closest('#lgLight')) { S.autoLight = false; setLight(!S.bgLight); return; }
   const b = e.target.closest('button[data-k]'); if (!b) return;
   const m = MODES[S.mode]; if (!m.key) return;
@@ -2417,8 +2493,20 @@ function govern(raw) {
   if (avg > 20) { GOV.fast = 0; setRes(DPR - 0.15); }
   else if (avg < 12) { if (++GOV.fast >= 2) { GOV.fast = 0; setRes(DPR + 0.1); } } else GOV.fast = 0;
 }
+// render-on-demand: full rate while anything moves or the user interacts, ~30 fps for ambient-only animation (hologram shimmer / neural activity), ~4 fps safety refresh otherwise, nothing while the tab is hidden
+let RC = 0, wakeUntil = 0, lastRender = 0, looping = false, prevFull = false;
+const wake = (ms = 1500) => { const n = performance.now() + ms; if (n > wakeUntil) wakeUntil = n; };
+['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'click', 'input', 'change', 'touchstart', 'touchmove', 'resize', 'hashchange'].forEach(ev => addEventListener(ev, () => wake(ev === 'pointermove' ? 500 : 1500), { capture: true, passive: true }));
+controls.addEventListener('change', () => wake(400));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !looping && revealStart != null) { looping = true; clock.getDelta(); wake(); requestAnimationFrame(frame); } });
 function frame() {
-  requestAnimationFrame(frame);
+  if (document.hidden) { looping = false; return; }
+  looping = true; requestAnimationFrame(frame);
+  const now = performance.now();
+  const busy = now < wakeUntil || fly || S.rot || P.pw || EX.dirty || S.splitCur !== S.splitT || Math.abs(actLvl - (S.act ? 1 : 0)) > 0.01 || (revealStart != null && now - revealStart < 2700) || dragging;
+  const iv = busy ? 0 : ((S.mode === 0 || S.act) ? 30 : 250);
+  if (iv && now - lastRender < iv) return;
+  lastRender = now; RC++; const full = !iv, wasFull = prevFull; prevFull = full;
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), t = clock.elapsedTime; FN++;
   U.uTime.value = t;
   if (revealStart != null) U.uReveal.value = Math.min(1, (performance.now() - revealStart) / 2400);
@@ -2443,9 +2531,9 @@ function frame() {
     if (Math.abs(VOFF) > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, VOFF, innerWidth, innerHeight); else if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
   composer.render();
   if (FN % (S.lowq ? 3 : 2) === 0) updateLabels(); else { updateLeader(); updateMarkers(); updateSectionLabels(); }
-  govern(rawDt);
+  if (full && wasFull) govern(rawDt);
   if ((fpsN++ & 3) === 0) { updateGizmo(); updateTrace(t); }
-  fpsT += dt; if (fpsT > 1) { $('sFps').textContent = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
+  fpsT += rawDt; if (fpsT > 1) { $('sFps').textContent = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -2454,7 +2542,7 @@ function resize() {
   RL.pts.material.uniforms.uScale.value = h * DPR * 0.6;
 }
 addEventListener('resize', resize);
-window.__B = { camera, controls, S, P, select, setMode, setDeep, setRot, flyTo, U, G, setHemi, toggleLayer, startPathway, goStep, setView, setGlow, setSection, exitSection, SEC, stopPathway, EX, setExplode, setPeel, setFocus, setCut, setSplit, setPalette, MODES, PALD };
+window.__B = { rc: () => RC, camera, controls, S, P, select, setMode, setDeep, setRot, flyTo, U, G, setHemi, toggleLayer, startPathway, goStep, setView, setGlow, setSection, exitSection, SEC, stopPathway, EX, setExplode, setPeel, setFocus, setCut, setSplit, setPalette, MODES, PALD };
 
 /* ---------- boot sequence ---------- */
 /* ---------- public API for study.js and other add-ons ---------- */

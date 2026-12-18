@@ -373,12 +373,12 @@ olf_stria_m: { n: 'Medial olfactory stria', s: 'Med. olfactory stria', a: 'Media
       A.tube('olf_stria_m', [[0.11 * s, -0.2, 0.3], [0.07 * s, -0.15, 0.31], [0.035 * s, -0.08, 0.3]], 0.004, o(ol, { m: 6, tint: 0xd0ff90 }));
     });
     // midline organs
-    A.ell('med_em', [0, -0.225, 0.15], [0.02, 0.01, 0.02], o(hy, { tint: 0xff6a4a, seg: [12, 8] }));
-    A.ell('ovlt', [0, -0.14, 0.245], [0.012, 0.012, 0.01], o(hy, { tint: 0xff4a4a, seg: [10, 8] }));
-    A.ell('sfo', [0, 0.0, 0.12], [0.012, 0.01, 0.012], o(hy, { tint: 0xff4a4a, seg: [10, 8] }));
-    A.ell('sco', [0, -0.098, -0.292], [0.012, 0.008, 0.01], o(hy, { tint: 0xffd24a, seg: [10, 8] }));
+    A.ell('med_em', [0, -0.225, 0.15], [0.026, 0.016, 0.026], o(hy, { tint: 0xff6a4a, seg: [12, 8] }));
+    A.ell('ovlt', [0, -0.14, 0.245], [0.02, 0.02, 0.016], o(hy, { tint: 0xff4a4a, seg: [10, 8] }));
+    A.ell('sfo', [0, 0.0, 0.12], [0.02, 0.016, 0.02], o(hy, { tint: 0xff4a4a, seg: [10, 8] }));
+    A.ell('sco', [0, -0.098, -0.292], [0.02, 0.014, 0.016], o(hy, { tint: 0xffd24a, seg: [10, 8] }));
     const ap = A.bsP(0.72, Math.PI, 0.92);
-    A.ell('area_post', ap, [0.014, 0.01, 0.018], o(hy, { tint: 0xff4a4a, grp: 'stem', layer: 'hind', seg: [10, 8] }));
+    A.ell('area_post', ap, [0.022, 0.016, 0.024], o(hy, { tint: 0xff4a4a, grp: 'stem', layer: 'hind', seg: [10, 8] }));
   },
   pathways() { return []; },
   proj: {
