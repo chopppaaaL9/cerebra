@@ -457,6 +457,10 @@ body.hint-off #hint{opacity:0!important;visibility:hidden}
  #legend.open{width:200px;max-height:40vh;overflow:auto;padding:6px 8px}
  #legend.open .lgi button{font-size:12px}
 }
+
+/* Textbook light background: dark text everywhere except the (always dark) Cell lab */
+body.light *:not(#cell, #cell *){color:#0a1a22!important;text-shadow:none!important}
+body.light ::placeholder{color:#4a6470!important}
 </style>
 </head>
 <body>
